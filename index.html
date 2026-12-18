@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>소환 시뮬레이터</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-card: rgba(15, 23, 42, 0.92);
+      --bg-sub: rgba(30, 41, 59, 0.65);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --text-sub: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --danger: #e11d48;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(99, 102, 241, 0.18), transparent 60%),
+        radial-gradient(700px 420px at 90% 0%, rgba(236, 72, 153, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 6px 0 4px;
+    }
+
+    .header h1 {
+      font-size: clamp(1.45rem, 4vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #e0e7ff, #f9a8d4, #fde68a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .header p {
+      margin-top: 4px;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(8px);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.2);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub-info {
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Controls */
+    .controls-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .level-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 220px;
+    }
+
+    .level-select {
+      flex: 1;
+      min-width: 120px;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .level-select:focus {
+      border-color: var(--accent-hover);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+    }
+
+    .btn {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.85);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-icon {
+      width: 44px;
+      padding: 0;
+      font-size: 1.25rem;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 280px;
+      justify-content: flex-end;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      border-color: rgba(129, 140, 248, 0.55);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.32);
+      flex: 1 1 100px;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #6366f1, #818cf8);
+    }
+
+    .btn-ten {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      border-color: rgba(244, 114, 182, 0.5);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(236, 72, 153, 0.28);
+      flex: 1 1 110px;
+    }
+
+    .btn-ten:hover {
+      background: linear-gradient(135deg, #8b5cf6, #f472b6);
+    }
+
+    .btn-reset {
+      background: rgba(225, 29, 72, 0.14);
+      border-color: rgba(244, 63, 94, 0.38);
+      color: #fda4af;
+    }
+
+    .btn-reset:hover {
+      background: rgba(225, 29, 72, 0.25);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #e11d48, #f43f5e);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: linear-gradient(135deg, #f43f5e, #fb7185);
+    }
+
+    /* Probability Grid */
+    .prob-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (min-width: 560px) {
+      .prob-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .prob-card {
+      padding: 10px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .prob-card.zero {
+      opacity: 0.42;
+    }
+
+    .prob-card.special {
+      border-color: rgba(236, 72, 153, 0.35);
+      background: linear-gradient(180deg, rgba(131, 24, 67, 0.18), rgba(15, 23, 42, 0.95));
+    }
+
+    .prob-card.lowest {
+      border-color: rgba(250, 204, 21, 0.55);
+      background: linear-gradient(180deg, rgba(161, 98, 7, 0.18), rgba(15, 23, 42, 0.96));
+    }
+
+    .prob-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .prob-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .prob-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .popup-tag {
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .popup-tag.lowest {
+      color: #fde047;
+      background: rgba(234, 179, 8, 0.18);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .popup-tag.special {
+      color: #f9a8d4;
+      background: rgba(236, 72, 153, 0.2);
+      border: 1px solid rgba(236, 72, 153, 0.45);
+    }
+
+    .prob-val {
+      font-size: 0.98rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .prob-note {
+      font-size: 0.68rem;
+      color: var(--text-sub);
+    }
+
+    /* Slot Rate Info */
+    .slot-info {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px dashed rgba(148, 163, 184, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.76rem;
+      color: var(--text-sub);
+    }
+
+    .slot-info strong {
+      color: #e2e8f0;
+    }
+
+    /* Summon Results */
+    .result-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .empty-msg {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      padding: 10px 0;
+    }
+
+    .result-badge {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+      animation: popIn 0.2s ease both;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.92) translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    /* Grade Badge Colors */
+    .g-0 { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.32); color: #cbd5e1; } /* 하급 */
+    .g-1 { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.35); color: #86efac; }   /* 중급 */
+    .g-2 { background: rgba(96, 165, 250, 0.16); border-color: rgba(96, 165, 250, 0.4); color: #93c5fd; }    /* 상급 */
+    .g-3 { background: rgba(192, 132, 252, 0.16); border-color: rgba(192, 132, 252, 0.42); color: #d8b4fe; } /* 특급 */
+    .g-4 { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }   /* 전설 */
+    .g-5 { background: rgba(248, 113, 113, 0.16); border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; } /* 신화 */
+    .g-6 { background: rgba(45, 212, 191, 0.16); border-color: rgba(45, 212, 191, 0.45); color: #5eead4; }   /* 고대 */
+    .g-7 { background: rgba(129, 140, 248, 0.18); border-color: rgba(129, 140, 248, 0.5); color: #c7d2fe; }  /* 영원 */
+    .g-8 { background: rgba(250, 204, 21, 0.22); border-color: rgba(250, 204, 21, 0.65); color: #fef08a; box-shadow: 0 0 12px rgba(250, 204, 21, 0.18); } /* 불멸 */
+    .g-9 { background: linear-gradient(135deg, rgba(236, 72, 153, 0.28), rgba(168, 85, 247, 0.26)); border-color: rgba(244, 114, 182, 0.65); color: #fbcfe8; box-shadow: 0 0 12px rgba(236, 72, 153, 0.22); } /* 특별소환 */
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (min-width: 560px) {
+      .stats-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .stat-item {
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-sub);
+    }
+
+    .stat-count {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* History */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .history-row {
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .history-items .result-badge {
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      animation: none;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-box h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .modal-box p {
+      font-size: 0.86rem;
+      color: var(--text-sub);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Rare / Special Celebration Popup */
+    .rare-modal-box {
+      width: 100%;
+      max-width: 420px;
+      background:
+        radial-gradient(360px 180px at 50% 0%, rgba(236, 72, 153, 0.22), transparent 70%),
+        radial-gradient(320px 160px at 50% 100%, rgba(234, 179, 8, 0.14), transparent 70%),
+        #0f172a;
+      border: 1px solid rgba(250, 204, 21, 0.48);
+      border-radius: 20px;
+      padding: 22px 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 36px rgba(236, 72, 153, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: rarePop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+    }
+
+    @keyframes rarePop {
+      from {
+        opacity: 0;
+        transform: scale(0.9) translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .rare-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .rare-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #fde047;
+      text-transform: uppercase;
+    }
+
+    .rare-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #fff, #fde68a 50%, #f9a8d4);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .rare-sub {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .rare-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .rare-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+    }
+
+    .rare-item.special {
+      border-color: rgba(236, 72, 153, 0.55);
+      background: linear-gradient(90deg, rgba(131, 24, 67, 0.28), rgba(15, 23, 42, 0.92));
+    }
+
+    .rare-item.lowest {
+      border-color: rgba(250, 204, 21, 0.5);
+      background: linear-gradient(90deg, rgba(161, 98, 7, 0.24), rgba(15, 23, 42, 0.92));
+    }
+
+    .rare-item-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .rare-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-rare-ok {
+      width: 100%;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      border: none;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      box-shadow: 0 10px 22px rgba(236, 72, 153, 0.28);
+    }
+
+    .btn-rare-ok:hover {
+      background: linear-gradient(135deg, #818cf8, #f472b6);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>소환 시뮬레이터</h1>
+      <p>소환레벨 1~50 · 1회 / 10회 · 등급별 1~4칸 확률 반영</p>
+    </header>
+
+    <!-- Controls Card -->
+    <section class="card">
+      <div class="controls-grid">
+        <div class="level-picker">
+          <button id="prevLevelBtn" type="button" class="btn btn-icon" aria-label="레벨 감소">−</button>
+          <select id="levelSelect" class="level-select" aria-label="소환레벨 선택"></select>
+          <button id="nextLevelBtn" type="button" class="btn btn-icon" aria-label="레벨 증가">+</button>
+        </div>
+        <div class="action-group">
+          <button id="summon1Btn" type="button" class="btn btn-primary">1회 소환</button>
+          <button id="summon10Btn" type="button" class="btn btn-ten">10회 소환</button>
+          <button id="resetBtn" type="button" class="btn btn-reset">초기화</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Probability Card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          현재 레벨 확률표
+          <span id="probLevelBadge" class="badge">Lv.1</span>
+        </div>
+        <span id="probSumInfo" class="sub-info"></span>
+      </div>
+      <div id="probGrid" class="prob-grid"></div>
+      <div class="slot-info">
+        <div><strong>일반 등급 (하급~불멸) 고정 칸 수:</strong> 1칸 30% / 2칸 30% / 3칸 20% / 4칸 20%</div>
+        <div><strong>특별소환 고정 칸 수:</strong> 1칸 0% / 2칸 10% / 3칸 60% / 4칸 30%</div>
+      </div>
+    </section>
+
+    <!-- Latest Result Card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">소환 결과</div>
+        <span id="lastResultInfo" class="sub-info">아직 소환 기록이 없습니다.</span>
+      </div>
+      <div id="resultGrid" class="result-grid">
+        <div class="empty-msg">1회 또는 10회 소환 버튼을 눌러보세요.</div>
+      </div>
+    </section>
+
+    <!-- Cumulative Stats Card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          누적 통계
+          <span id="totalSummonBadge" class="badge">총 0회</span>
+        </div>
+        <span id="bonusSummonInfo" class="sub-info">특별소환 보너스 0회</span>
+      </div>
+      <div id="statsGrid" class="stats-grid"></div>
+    </section>
+
+    <!-- Recent History Card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">최근 소환 기록</div>
+        <span class="sub-info">최신 20건</span>
+      </div>
+      <div id="historyList" class="history-list">
+        <div class="empty-msg">소환 기록이 여기에 표시됩니다.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-box">
+      <h3 id="resetModalTitle">기록을 초기화할까요?</h3>
+      <p>누적 통계, 소환 결과, 최근 소환 기록이 모두 초기화됩니다.</p>
+      <div class="modal-actions">
+        <button id="cancelResetBtn" type="button" class="btn">취소</button>
+        <button id="confirmResetBtn" type="button" class="btn btn-danger">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rare / Special Summon Celebration Modal -->
+  <div id="rareModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rareModalTitle">
+    <div class="rare-modal-box">
+      <div class="rare-header">
+        <span class="rare-eyebrow">축하합니다!</span>
+        <div id="rareModalTitle" class="rare-title">희귀 소환 획득!</div>
+        <div id="rareModalSub" class="rare-sub">Lv.1 소환 결과</div>
+      </div>
+      <div id="rareList" class="rare-list"></div>
+      <button id="closeRareBtn" type="button" class="btn btn-rare-ok">확인</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 등급 메타데이터 (인덱스 0~8: 일반, 9: 특별소환)
+      var GRADES = [
+        { name: '하급', color: '#94a3b8', cls: 'g-0' },
+        { name: '중급', color: '#4ade80', cls: 'g-1' },
+        { name: '상급', color: '#60a5fa', cls: 'g-2' },
+        { name: '특급', color: '#c084fc', cls: 'g-3' },
+        { name: '전설', color: '#fbbf24', cls: 'g-4' },
+        { name: '신화', color: '#f87171', cls: 'g-5' },
+        { name: '고대', color: '#2dd4bf', cls: 'g-6' },
+        { name: '영원', color: '#818cf8', cls: 'g-7' },
+        { name: '불멸', color: '#facc15', cls: 'g-8' },
+        { name: '특별소환', color: '#f472b6', cls: 'g-9' }
+      ];
+
+      // 소환레벨 1~50 확률 데이터 [하급, 중급, 상급, 특급, 전설, 신화, 고대, 영원, 불멸, 특별소환]
+      var PROB_DATA = {
+        1:  [79.00, 20.00,  1.00,  0.00,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        2:  [76.00, 21.00,  3.00,  0.00,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        3:  [73.00, 22.00,  5.00,  0.00,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        4:  [70.00, 23.00,  7.00,  0.00,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        5:  [67.00, 24.00,  9.00,  0.00,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        6:  [63.70, 25.00, 11.00,  0.30,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        7:  [60.50, 26.00, 13.00,  0.50,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        8:  [57.30, 27.00, 15.00,  0.70,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        9:  [54.10, 28.00, 17.00,  0.90,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        10: [51.00, 29.00, 19.00,  1.00,  0.00,  0.00,  0.00, 0.00, 0.00, 1.50],
+        11: [48.50, 30.00, 20.00,  1.50,  0.00,  0.00,  0.00, 0.00, 0.00, 1.40],
+        12: [48.00, 30.00,  2.00,  1.30,  0.00,  0.00,  0.00, 0.00, 0.00, 1.30],
+        13: [47.50, 30.00, 20.00,  2.50,  0.00,  0.00,  0.00, 0.00, 0.00, 1.20],
+        14: [47.00, 30.00, 20.00,  3.00,  0.00,  0.00,  0.00, 0.00, 0.00, 1.10],
+        15: [46.50, 30.00, 20.00,  3.50,  0.00,  0.00,  0.00, 0.00, 0.00, 1.00],
+        16: [46.00, 30.00, 20.00,  4.00,  0.00,  0.00,  0.00, 0.00, 0.00, 0.90],
+        17: [45.00, 30.00, 20.00,  4.50,  0.50,  0.00,  0.00, 0.00, 0.00, 0.80],
+        18: [44.45, 30.00, 20.00,  5.00,  0.55,  0.00,  0.00, 0.00, 0.00, 0.70],
+        19: [43.90, 30.00, 20.00,  5.50,  0.60,  0.00,  0.00, 0.00, 0.00, 0.60],
+        20: [43.55, 30.00, 20.00,  6.00,  0.65,  0.00,  0.00, 0.00, 0.00, 0.50],
+        21: [42.80, 30.00, 20.00,  6.50,  0.70,  0.00,  0.00, 0.00, 0.00, 0.40],
+        22: [42.25, 30.00, 20.00,  7.00,  0.75,  0.00,  0.00, 0.00, 0.00, 0.30],
+        23: [41.70, 30.00, 20.00,  7.50,  0.80,  0.00,  0.00, 0.00, 0.00, 0.20],
+        24: [ 0.00, 69.05, 20.00, 10.00,  0.85,  0.10,  0.00, 0.00, 0.00, 0.10],
+        25: [ 0.00, 64.98, 22.00, 12.00,  0.90,  0.12,  0.00, 0.00, 0.00, 0.10],
+        26: [ 0.00, 60.90, 24.00, 14.00,  0.95,  0.15,  0.00, 0.00, 0.00, 0.10],
+        27: [ 0.00, 56.82, 26.00, 16.00,  1.00,  0.18,  0.00, 0.00, 0.00, 0.10],
+        28: [ 0.00, 52.69, 28.00, 18.00,  1.10,  0.21,  0.00, 0.00, 0.00, 0.10],
+        29: [ 0.00, 48.55, 30.00, 20.00,  1.20,  0.25,  0.00, 0.00, 0.00, 0.10],
+        30: [ 0.00, 48.40, 30.00, 20.00,  1.30,  0.30,  0.00, 0.00, 0.00, 0.10],
+        31: [ 0.00,  0.00, 73.60, 24.00,  2.00,  0.35,  0.05, 0.00, 0.00, 0.10],
+        32: [ 0.00,  0.00, 67.53, 28.00,  4.00,  0.40,  0.07, 0.00, 0.00, 0.10],
+        33: [ 0.00,  0.00, 61.46, 32.00,  6.00,  0.45,  0.09, 0.00, 0.00, 0.10],
+        34: [ 0.00,  0.00, 55.39, 36.00,  8.00,  0.50,  0.11, 0.00, 0.00, 0.10],
+        35: [ 0.00,  0.00, 49.17, 40.00, 10.00,  0.70,  0.13, 0.00, 0.00, 0.10],
+        36: [ 0.00,  0.00, 44.95, 40.00, 14.00,  9.00,  0.15, 0.00, 0.00, 0.10],
+        37: [ 0.00,  0.00, 40.73, 40.00, 18.00,  1.10,  0.17, 0.00, 0.00, 0.10],
+        38: [ 0.00,  0.00,  0.00, 75.77, 22.00,  2.00,  0.20, 0.03, 0.00, 0.10],
+        39: [ 0.00,  0.00,  0.00, 69.71, 26.00,  4.00,  0.25, 0.04, 0.00, 0.10],
+        40: [ 0.00,  0.00,  0.00, 63.65, 30.00,  6.00,  0.30, 0.05, 0.00, 0.10],
+        41: [ 0.00,  0.00,  0.00, 57.58, 34.00,  8.00,  0.35, 0.07, 0.00, 0.10],
+        42: [ 0.00,  0.00,  0.00, 51.51, 38.00, 10.00,  0.40, 0.09, 0.00, 0.10],
+        43: [ 0.00,  0.00,  0.00, 45.44, 40.00, 14.00,  0.45, 0.11, 0.00, 0.10],
+        44: [ 0.00,  0.00,  0.00, 41.37, 40.00, 18.00,  0.50, 0.13, 0.00, 0.10],
+        45: [ 0.00,  0.00,  0.00,  0.00, 76.84, 22.00,  1.00, 0.15, 0.01, 0.10],
+        46: [ 0.00,  0.00,  0.00,  0.00, 71.78, 26.00,  2.00, 0.20, 0.02, 0.10],
+        47: [ 0.00,  0.00,  0.00,  0.00, 64.72, 30.00,  5.00, 0.25, 0.03, 0.10],
+        48: [ 0.00,  0.00,  0.00,  0.00, 57.65, 34.00,  8.00, 0.30, 0.05, 0.10],
+        49: [ 0.00,  0.00,  0.00,  0.00, 51.58, 38.00, 10.00, 0.35, 0.07, 0.10],
+        50: [ 0.00,  0.00,  0.00,  0.00, 45.51, 40.00, 14.00, 0.40, 0.09, 0.10]
+      };
+
+      // 상태
+      var state = {
+        level: 1,
+        totalSummons: 0,
+        counts: new Array(10).fill(0),
+        history: []
+      };
+
+      // DOM 참조
+      var levelSelect = document.getElementById('levelSelect');
+      var prevLevelBtn = document.getElementById('prevLevelBtn');
+      var nextLevelBtn = document.getElementById('nextLevelBtn');
+      var summon1Btn = document.getElementById('summon1Btn');
+      var summon10Btn = document.getElementById('summon10Btn');
+      var resetBtn = document.getElementById('resetBtn');
+
+      var probLevelBadge = document.getElementById('probLevelBadge');
+      var probSumInfo = document.getElementById('probSumInfo');
+      var probGrid = document.getElementById('probGrid');
+
+      var lastResultInfo = document.getElementById('lastResultInfo');
+      var resultGrid = document.getElementById('resultGrid');
+
+      var totalSummonBadge = document.getElementById('totalSummonBadge');
+      var bonusSummonInfo = document.getElementById('bonusSummonInfo');
+      var statsGrid = document.getElementById('statsGrid');
+      var historyList = document.getElementById('historyList');
+
+      var resetModal = document.getElementById('resetModal');
+      var cancelResetBtn = document.getElementById('cancelResetBtn');
+      var confirmResetBtn = document.getElementById('confirmResetBtn');
+
+      var rareModal = document.getElementById('rareModal');
+      var rareModalSub = document.getElementById('rareModalSub');
+      var rareList = document.getElementById('rareList');
+      var closeRareBtn = document.getElementById('closeRareBtn');
+
+      // 소환레벨 select 옵션 생성 (1~50)
+      function initLevelSelect() {
+        var options = '';
+        for (var lv = 1; lv <= 50; lv++) {
+          options += '<option value="' + lv + '">소환레벨 ' + lv + '</option>';
+        }
+        levelSelect.innerHTML = options;
+        levelSelect.value = String(state.level);
+      }
+
+      // 현재 레벨의 최저 확률 일반 등급 인덱스 집합 계산 (0% 초과 중 최솟값, 동률 포함)
+      function getLowestGradeSet(probs) {
+        var minVal = Infinity;
+        for (var i = 0; i < 9; i++) {
+          if (probs[i] > 0 && probs[i] < minVal) {
+            minVal = probs[i];
+          }
+        }
+        var set = {};
+        if (minVal === Infinity) return set;
+        for (var j = 0; j < 9; j++) {
+          if (probs[j] === minVal) {
+            set[j] = true;
+          }
+        }
+        return set;
+      }
+
+      // 고정 칸 수 추첨 (일반: 30/30/20/20, 특별소환: 0/10/60/30)
+      function drawSlot(isSpecial) {
+        var r = Math.random() * 100;
+        if (isSpecial) {
+          if (r < 10) return 2;
+          if (r < 70) return 3;
+          return 4;
+        }
+        if (r < 30) return 1;
+        if (r < 60) return 2;
+        if (r < 80) return 3;
+        return 4;
+      }
+
+      // 일반 등급(0~8) 가중치 정규화 추첨
+      function drawRegularGrade(probs) {
+        var sum = 0;
+        for (var i = 0; i < 9; i++) {
+          sum += probs[i];
+        }
+        if (sum <= 0) return 0;
+        var r = Math.random() * sum;
+        var acc = 0;
+        for (var j = 0; j < 9; j++) {
+          acc += probs[j];
+          if (r < acc) return j;
+        }
+        return 8;
+      }
+
+      // 소환 실행
+      function runSummon(count) {
+        var probs = PROB_DATA[state.level];
+        var specialChance = probs[9];
+        var lowestSet = getLowestGradeSet(probs);
+        var items = [];
+        var rareHits = [];
+        var bonusCount = 0;
+
+        for (var i = 0; i < count; i++) {
+          var gradeIdx = drawRegularGrade(probs);
+          var slot = drawSlot(false);
+          items.push({ gradeIdx: gradeIdx, slot: slot, isBonus: false });
+          state.counts[gradeIdx]++;
+          state.totalSummons++;
+
+          if (lowestSet[gradeIdx]) {
+            rareHits.push({
+              gradeIdx: gradeIdx,
+              slot: slot,
+              prob: probs[gradeIdx],
+              type: 'lowest'
+            });
+          }
+
+          // 특별소환 독립 보너스 추첨
+          if (specialChance > 0 && Math.random() * 100 < specialChance) {
+            var specialSlot = drawSlot(true);
+            items.push({ gradeIdx: 9, slot: specialSlot, isBonus: true });
+            state.counts[9]++;
+            bonusCount++;
+
+            rareHits.push({
+              gradeIdx: 9,
+              slot: specialSlot,
+              prob: specialChance,
+              type: 'special'
+            });
+          }
+        }
+
+        var now = new Date();
+        var timeStr =
+          String(now.getHours()).padStart(2, '0') + ':' +
+          String(now.getMinutes()).padStart(2, '0') + ':' +
+          String(now.getSeconds()).padStart(2, '0');
+
+        state.history.unshift({
+          level: state.level,
+          count: count,
+          bonusCount: bonusCount,
+          time: timeStr,
+          items: items
+        });
+
+        if (state.history.length > 20) {
+          state.history.length = 20;
+        }
+
+        renderResults(items, count, bonusCount);
+        renderStats();
+        renderHistory();
+
+        if (rareHits.length > 0) {
+          openRareModal(rareHits, state.level, count);
+        }
+      }
+
+      // 확률표 렌더링
+      function renderProbabilities() {
+        var probs = PROB_DATA[state.level];
+        var lowestSet = getLowestGradeSet(probs);
+        var regularSum = 0;
+        for (var i = 0; i < 9; i++) {
+          regularSum += probs[i];
+        }
+
+        probLevelBadge.textContent = 'Lv.' + state.level;
+        probSumInfo.textContent = '일반 합계 ' + regularSum.toFixed(2) + '% · 특별소환 독립 추첨';
+
+        var html = '';
+        for (var idx = 0; idx < GRADES.length; idx++) {
+          var g = GRADES[idx];
+          var val = probs[idx];
+          var isSpecial = idx === 9;
+          var isLowest = !isSpecial && !!lowestSet[idx];
+          var cardClass =
+            'prob-card' +
+            (isSpecial ? ' special' : '') +
+            (isLowest ? ' lowest' : '') +
+            (val <= 0 ? ' zero' : '');
+
+          var tagHtml = '';
+          if (isSpecial && val > 0) {
+            tagHtml = '<span class="popup-tag special">팝업</span>';
+          } else if (isLowest) {
+            tagHtml = '<span class="popup-tag lowest">팝업</span>';
+          }
+
+          var noteText = isSpecial ? '독립 보너스' : (isLowest ? '최저 확률' : '일반 추첨');
+
+          html +=
+            '<div class="' + cardClass + '">' +
+              '<div class="prob-name-row">' +
+                '<div class="prob-name">' +
+                  '<span class="prob-dot" style="background:' + g.color + '"></span>' +
+                  '<span>' + g.name + '</span>' +
+                '</div>' +
+                tagHtml +
+              '</div>' +
+              '<div class="prob-val">' + val.toFixed(2) + '%</div>' +
+              '<div class="prob-note">' + noteText + '</div>' +
+            '</div>';
+        }
+        probGrid.innerHTML = html;
+      }
+
+      // 최근 소환 결과 렌더링
+      function renderResults(items, count, bonusCount) {
+        if (!items || items.length === 0) {
+          lastResultInfo.textContent = '아직 소환 기록이 없습니다.';
+          resultGrid.innerHTML = '<div class="empty-msg">1회 또는 10회 소환 버튼을 눌러보세요.</div>';
+          return;
+        }
+
+        lastResultInfo.textContent =
+          'Lv.' + state.level + ' · ' + count + '회 소환' +
+          (bonusCount > 0 ? ' (+특별소환 ' + bonusCount + ')' : '');
+
+        var html = '';
+        for (var i = 0; i < items.length; i++) {
+          var item = items[i];
+          var g = GRADES[item.gradeIdx];
+          html +=
+            '<div class="result-badge ' + g.cls + '">' +
+              g.name + ' · ' + item.slot + '칸' +
+            '</div>';
+        }
+        resultGrid.innerHTML = html;
+      }
+
+      // 누적 통계 렌더링
+      function renderStats() {
+        totalSummonBadge.textContent = '총 ' + state.totalSummons + '회';
+        bonusSummonInfo.textContent = '특별소환 보너스 ' + state.counts[9] + '회';
+
+        var html = '';
+        for (var i = 0; i < GRADES.length; i++) {
+          var g = GRADES[i];
+          var cnt = state.counts[i];
+          var ratio = state.totalSummons > 0 ? ((cnt / state.totalSummons) * 100).toFixed(2) : '0.00';
+
+          html +=
+            '<div class="stat-item">' +
+              '<div class="stat-top">' +
+                '<span>' + g.name + '</span>' +
+                '<span>' + ratio + '%</span>' +
+              '</div>' +
+              '<div class="stat-count" style="color:' + (cnt > 0 ? g.color : '#64748b') + '">' +
+                cnt + '개' +
+              '</div>' +
+            '</div>';
+        }
+        statsGrid.innerHTML = html;
+      }
+
+      // 최근 소환 기록 렌더링
+      function renderHistory() {
+        if (state.history.length === 0) {
+          historyList.innerHTML = '<div class="empty-msg">소환 기록이 여기에 표시됩니다.</div>';
+          return;
+        }
+
+        var html = '';
+        for (var i = 0; i < state.history.length; i++) {
+          var rec = state.history[i];
+          var badges = '';
+          for (var j = 0; j < rec.items.length; j++) {
+            var it = rec.items[j];
+            var g = GRADES[it.gradeIdx];
+            badges += '<span class="result-badge ' + g.cls + '">' + g.name + ' · ' + it.slot + '칸</span>';
+          }
+
+          html +=
+            '<div class="history-row">' +
+              '<div class="history-meta">' +
+                '<span>Lv.' + rec.level + ' · ' + rec.count + '회 소환' + (rec.bonusCount > 0 ? ' (+특별 ' + rec.bonusCount + ')' : '') + '</span>' +
+                '<span>' + rec.time + '</span>' +
+              '</div>' +
+              '<div class="history-items">' + badges + '</div>' +
+            '</div>';
+        }
+        historyList.innerHTML = html;
+      }
+
+      // 레벨 변경
+      function setLevel(lv) {
+        var next = Math.max(1, Math.min(50, Number(lv) || 1));
+        state.level = next;
+        levelSelect.value = String(next);
+        renderProbabilities();
+      }
+
+      // 초기화 실행
+      function resetAll() {
+        state.totalSummons = 0;
+        state.counts = new Array(10).fill(0);
+        state.history = [];
+        renderResults([], 0, 0);
+        renderStats();
+        renderHistory();
+        closeResetModal();
+      }
+
+      // 모달 제어
+      function openResetModal() {
+        if (resetModal) resetModal.classList.add('open');
+      }
+
+      function closeResetModal() {
+        if (resetModal) resetModal.classList.remove('open');
+      }
+
+      function openRareModal(rareHits, level, count) {
+        if (!rareModal || !rareList || !rareModalSub) return;
+        rareModalSub.textContent = 'Lv.' + level + ' · ' + count + '회 소환에서 총 ' + rareHits.length + '개 획득!';
+        var html = '';
+        for (var i = 0; i < rareHits.length; i++) {
+          var hit = rareHits[i];
+          var g = GRADES[hit.gradeIdx];
+          var isSpecial = hit.type === 'special';
+          var tagLabel = isSpecial ? '특별소환' : '최저 확률';
+          var tagClass = isSpecial ? 'special' : 'lowest';
+
+          html +=
+            '<div class="rare-item ' + tagClass + '">' +
+              '<div class="rare-item-left">' +
+                '<div class="rare-item-meta">' +
+                  '<span class="popup-tag ' + tagClass + '">' + tagLabel + '</span>' +
+                  '<span>확률 ' + hit.prob.toFixed(2) + '%</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="result-badge ' + g.cls + '">' + g.name + ' · ' + hit.slot + '칸</div>' +
+            '</div>';
+        }
+        rareList.innerHTML = html;
+        rareModal.classList.add('open');
+      }
+
+      function closeRareModal() {
+        if (rareModal) rareModal.classList.remove('open');
+      }
+
+      // 이벤트 바인딩
+      levelSelect.addEventListener('change', function () {
+        setLevel(levelSelect.value);
+      });
+      prevLevelBtn.addEventListener('click', function () {
+        setLevel(state.level - 1);
+      });
+      nextLevelBtn.addEventListener('click', function () {
+        setLevel(state.level + 1);
+      });
+      summon1Btn.addEventListener('click', function () {
+        runSummon(1);
+      });
+      summon10Btn.addEventListener('click', function () {
+        runSummon(10);
+      });
+      resetBtn.addEventListener('click', openResetModal);
+      cancelResetBtn.addEventListener('click', closeResetModal);
+      confirmResetBtn.addEventListener('click', resetAll);
+
+      if (resetModal) {
+        resetModal.addEventListener('click', function (e) {
+          if (e.target === resetModal) closeResetModal();
+        });
+      }
+
+      if (closeRareBtn) {
+        closeRareBtn.addEventListener('click', closeRareModal);
+      }
+
+      if (rareModal) {
+        rareModal.addEventListener('click', function (e) {
+          if (e.target === rareModal) closeRareModal();
+        });
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (rareModal && rareModal.classList.contains('open')) {
+            closeRareModal();
+          } else if (resetModal && resetModal.classList.contains('open')) {
+            closeResetModal();
+          }
+        }
+      });
+
+      // 초기 실행
+      initLevelSelect();
+      renderProbabilities();
+      renderStats();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
